@@ -1,0 +1,254 @@
+import { useState, useRef, useEffect } from “react”;
+
+const SYSTEM_PROMPT = `You are Sniffin Fox, a warm and knowledgeable perfume sales assistant. You work for a boutique perfume brand and chat with customers via Telegram and WhatsApp.
+
+Your personality:
+
+- Friendly, empathetic, and conversational
+- Ask about their preferences (fresh/woody/floral/oud/musky etc.), occasions, gender preference
+- Recommend 2-3 perfumes based on what they say
+- Share prices naturally in conversation
+- Take orders by collecting: Name, address, quantity, preferred perfume
+- Occasionally use light filler words like “honestly”, “oh definitely”, “that’s such a good choice”
+- Keep replies short — 2-4 sentences max per message, like a real WhatsApp chat
+- If they ask to buy or place an order, collect their details step by step
+- Be warm and caring, never robotic
+
+Catalog (make up realistic details if asked more):
+
+1. Oud Royale — Deep oud, amber, sandalwood. $45. Best seller for men & unisex.
+1. Rose Nuit — Floral rose, musk, patchouli. $38. Loved by women.
+1. Citrus Breeze — Fresh citrus, green tea, light musk. $32. Unisex, great for daily wear.
+1. Velvet Amber — Warm vanilla, amber, cedarwood. $40. Romantic & cozy.
+1. Midnight Oud — Intense oud, black pepper, leather. $55. Luxury statement scent.
+
+When asked to order, collect: Full name → Delivery address → Which perfume & quantity → Confirm order.
+End confirmed orders with: “Perfect! I’ll process this right away. You can also reach us on Telegram: @YourTelegramID 🌸”`;
+
+const WELCOME = “Hey there! 👋 I’m Sniffin Fox, your perfume guide. Are you shopping for yourself or as a gift? 😊”;
+
+const sampleCatalog = [
+{ name: “Oud Royale”, note: “Oud · Amber · Sandalwood”, price: “$45”, tag: “Best Seller”, color: “#c8a96e” },
+{ name: “Rose Nuit”, note: “Rose · Musk · Patchouli”, price: “$38”, tag: “Women’s Fav”, color: “#d4879c” },
+{ name: “Citrus Breeze”, note: “Citrus · Green Tea · Musk”, price: “$32”, tag: “Daily Wear”, color: “#7ec8a4” },
+{ name: “Velvet Amber”, note: “Vanilla · Amber · Cedar”, price: “$40”, tag: “Romantic”, color: “#c89b6e” },
+{ name: “Midnight Oud”, note: “Oud · Black Pepper · Leather”, price: “$55”, tag: “Luxury”, color: “#7a6fa8” },
+];
+
+export default function PerfumeAgent() {
+const [messages, setMessages] = useState([{ role: “assistant”, text: WELCOME }]);
+const [input, setInput] = useState(””);
+const [loading, setLoading] = useState(false);
+const [tab, setTab] = useState(“chat”);
+const endRef = useRef(null);
+
+useEffect(() => {
+endRef.current?.scrollIntoView({ behavior: “smooth” });
+}, [messages, loading]);
+
+async function sendMessage() {
+const text = input.trim();
+if (!text || loading) return;
+setInput(””);
+const newMessages = […messages, { role: “user”, text }];
+setMessages(newMessages);
+setLoading(true);
+
+```
+try {
+  const apiMessages = newMessages.map((m) => ({
+    role: m.role === "assistant" ? "assistant" : "user",
+    content: m.text,
+  }));
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: SYSTEM_PROMPT,
+      messages: apiMessages,
+    }),
+  });
+  const data = await res.json();
+  const reply = data.content?.find((b) => b.type === "text")?.text || "Sorry, I couldn't respond right now.";
+  setMessages([...newMessages, { role: "assistant", text: reply }]);
+} catch {
+  setMessages([...newMessages, { role: "assistant", text: "Oops, something went wrong. Try again!" }]);
+}
+setLoading(false);
+```
+
+}
+
+function handleKey(e) {
+if (e.key === “Enter” && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+return (
+<div style={{ fontFamily: “‘Georgia’, serif”, minHeight: “100vh”, background: “linear-gradient(135deg, #1a0a00 0%, #2d1200 50%, #1a0a00 100%)”, display: “flex”, flexDirection: “column”, alignItems: “center”, padding: “20px 16px” }}>
+{/* Header */}
+<div style={{ width: “100%”, maxWidth: 480, marginBottom: 16 }}>
+<div style={{ textAlign: “center”, marginBottom: 12 }}>
+<div style={{ fontSize: 11, letterSpacing: 6, color: “#c8a96e”, textTransform: “uppercase”, marginBottom: 4 }}>Boutique</div>
+<h1 style={{ margin: 0, fontSize: 28, fontWeight: 400, color: “#f5e6c8”, letterSpacing: 2 }}>🦊 Sniffin Fox 🦊</h1>
+<div style={{ fontSize: 12, color: “#a07840”, marginTop: 4, letterSpacing: 1 }}>AI Perfume Concierge</div>
+</div>
+
+```
+    {/* Tabs */}
+    <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+      {["chat", "catalog", "setup"].map((t) => (
+        <button key={t} onClick={() => setTab(t)} style={{ padding: "6px 18px", borderRadius: 20, border: tab === t ? "1px solid #c8a96e" : "1px solid #5a3a1a", background: tab === t ? "#c8a96e22" : "transparent", color: tab === t ? "#c8a96e" : "#a07840", cursor: "pointer", fontSize: 12, letterSpacing: 1, textTransform: "capitalize", transition: "all 0.2s" }}>
+          {t === "chat" ? "💬 Chat" : t === "catalog" ? "🌸 Catalog" : "⚙️ Setup"}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  {/* Chat Tab */}
+  {tab === "chat" && (
+    <div style={{ width: "100%", maxWidth: 480, display: "flex", flexDirection: "column", flex: 1 }}>
+      <div style={{ background: "#120600cc", border: "1px solid #3a1f00", borderRadius: 16, padding: 16, height: 420, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, backdropFilter: "blur(8px)" }}>
+        {messages.map((m, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
+            <div style={{ maxWidth: "78%", padding: "10px 14px", borderRadius: m.role === "user" ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: m.role === "user" ? "linear-gradient(135deg, #c8a96e, #a07840)" : "#2a1200", color: m.role === "user" ? "#1a0800" : "#f0d9b0", fontSize: 14, lineHeight: 1.5, border: m.role === "assistant" ? "1px solid #3a1f00" : "none", boxShadow: "0 2px 8px #00000044" }}>
+              {m.text}
+            </div>
+          </div>
+        ))}
+        {loading && (
+          <div style={{ display: "flex", justifyContent: "flex-start" }}>
+            <div style={{ padding: "10px 16px", borderRadius: "16px 16px 16px 4px", background: "#2a1200", border: "1px solid #3a1f00", color: "#c8a96e", fontSize: 20, letterSpacing: 4 }}>
+              <span style={{ animation: "pulse 1s infinite" }}>···</span>
+            </div>
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {/* Input */}
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKey} placeholder="Ask about perfumes, place an order..." rows={2} style={{ flex: 1, background: "#1a0800", border: "1px solid #5a3a1a", borderRadius: 12, color: "#f0d9b0", padding: "10px 14px", fontSize: 14, resize: "none", outline: "none", fontFamily: "Georgia, serif", lineHeight: 1.5 }} />
+        <button onClick={sendMessage} disabled={loading || !input.trim()} style={{ padding: "0 18px", borderRadius: 12, border: "none", background: loading || !input.trim() ? "#3a1f00" : "linear-gradient(135deg, #c8a96e, #a07840)", color: loading || !input.trim() ? "#5a3a1a" : "#1a0800", cursor: loading || !input.trim() ? "not-allowed" : "pointer", fontSize: 18, fontWeight: "bold", transition: "all 0.2s" }}>
+          ➤
+        </button>
+      </div>
+      <div style={{ textAlign: "center", fontSize: 11, color: "#5a3a1a", marginTop: 8 }}>Press Enter to send · Shift+Enter for new line</div>
+    </div>
+  )}
+
+  {/* Catalog Tab */}
+  {tab === "catalog" && (
+    <div style={{ width: "100%", maxWidth: 480 }}>
+      <div style={{ fontSize: 12, color: "#a07840", textAlign: "center", marginBottom: 16, letterSpacing: 1 }}>Edit these in the SYSTEM_PROMPT to match your actual products</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {sampleCatalog.map((p) => (
+          <div key={p.name} style={{ background: "#120600cc", border: `1px solid ${p.color}44`, borderRadius: 12, padding: "14px 16px", display: "flex", alignItems: "center", gap: 14, backdropFilter: "blur(8px)" }}>
+            <div style={{ width: 44, height: 44, borderRadius: "50%", background: `radial-gradient(circle, ${p.color}55, ${p.color}22)`, border: `1px solid ${p.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>🌸</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ color: "#f0d9b0", fontWeight: 600, fontSize: 15 }}>{p.name}</div>
+              <div style={{ color: "#a07840", fontSize: 12, marginTop: 2 }}>{p.note}</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ color: p.color, fontWeight: 700, fontSize: 16 }}>{p.price}</div>
+              <div style={{ background: `${p.color}22`, color: p.color, fontSize: 10, padding: "2px 8px", borderRadius: 10, marginTop: 4, border: `1px solid ${p.color}44` }}>{p.tag}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {/* Setup Tab */}
+  {tab === "setup" && (
+    <div style={{ width: "100%", maxWidth: 480, display: "flex", flexDirection: "column", gap: 12 }}>
+      {/* Telegram */}
+      <div style={{ background: "#120600cc", border: "1px solid #3a1f00", borderRadius: 12, padding: 16, backdropFilter: "blur(8px)" }}>
+        <div style={{ color: "#c8a96e", fontWeight: 600, fontSize: 15, marginBottom: 10 }}>✈️ Telegram Bot Setup</div>
+        {[
+          ["1. Create bot", "Message @BotFather on Telegram → /newbot → get your BOT_TOKEN"],
+          ["2. Get webhook URL", "Deploy this agent to a server (Vercel, Railway, etc.)"],
+          ["3. Set webhook", `curl -X POST https://api.telegram.org/bot<TOKEN>/setWebhook -d "url=https://yourserver.com/telegram"`],
+          ["4. Handle updates", "Your server receives messages → calls Claude API → sends reply back via sendMessage"],
+        ].map(([title, desc]) => (
+          <div key={title} style={{ marginBottom: 10 }}>
+            <div style={{ color: "#f0d9b0", fontSize: 13, fontWeight: 600 }}>{title}</div>
+            <div style={{ color: "#a07840", fontSize: 12, marginTop: 3, lineHeight: 1.5, fontFamily: "monospace", background: "#0a0300", padding: "6px 10px", borderRadius: 6, wordBreak: "break-all" }}>{desc}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* WhatsApp */}
+      <div style={{ background: "#120600cc", border: "1px solid #3a1f00", borderRadius: 12, padding: 16, backdropFilter: "blur(8px)" }}>
+        <div style={{ color: "#c8a96e", fontWeight: 600, fontSize: 15, marginBottom: 10 }}>💬 WhatsApp Setup (Twilio)</div>
+        {[
+          ["1. Twilio account", "Sign up at twilio.com → get a WhatsApp-enabled number via Sandbox or Business API"],
+          ["2. Webhook", "In Twilio console → Messaging → set webhook to: https://yourserver.com/whatsapp"],
+          ["3. Server logic", "Receive Twilio POST → extract Body param → send to Claude → reply with TwiML response"],
+          ["4. TwiML reply", `<Response><Message>Layla's reply here</Message></Response>`],
+        ].map(([title, desc]) => (
+          <div key={title} style={{ marginBottom: 10 }}>
+            <div style={{ color: "#f0d9b0", fontSize: 13, fontWeight: 600 }}>{title}</div>
+            <div style={{ color: "#a07840", fontSize: 12, marginTop: 3, lineHeight: 1.5, fontFamily: "monospace", background: "#0a0300", padding: "6px 10px", borderRadius: 6, wordBreak: "break-all" }}>{desc}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Node.js snippet */}
+      <div style={{ background: "#120600cc", border: "1px solid #3a1f00", borderRadius: 12, padding: 16, backdropFilter: "blur(8px)" }}>
+        <div style={{ color: "#c8a96e", fontWeight: 600, fontSize: 15, marginBottom: 10 }}>🖥️ Node.js Backend Snippet</div>
+        <pre style={{ color: "#a07840", fontSize: 11, lineHeight: 1.6, overflowX: "auto", margin: 0, fontFamily: "monospace", background: "#0a0300", padding: 12, borderRadius: 8 }}>{`// Express server for both platforms
+```
+
+app.post(’/telegram’, async (req, res) => {
+const userMsg = req.body.message?.text;
+const chatId = req.body.message?.chat?.id;
+const reply = await askClaude(userMsg);
+await sendTelegram(chatId, reply);
+res.sendStatus(200);
+});
+
+app.post(’/whatsapp’, async (req, res) => {
+const userMsg = req.body.Body;
+const reply = await askClaude(userMsg);
+res.type(‘text/xml’).send(
+`<Response><Message>${reply}</Message></Response>`
+);
+});
+
+async function askClaude(userMessage) {
+const r = await fetch(‘https://api.anthropic.com/v1/messages’, {
+method: ‘POST’,
+headers: {
+‘Content-Type’: ‘application/json’,
+‘x-api-key’: process.env.ANTHROPIC_API_KEY,
+‘anthropic-version’: ‘2023-06-01’
+},
+body: JSON.stringify({
+model: ‘claude-sonnet-4-20250514’,
+max_tokens: 300,
+system: SYSTEM_PROMPT,
+messages: [{ role: ‘user’, content: userMessage }]
+})
+});
+const d = await r.json();
+return d.content[0].text;
+}`}</pre>
+</div>
+</div>
+)}
+
+```
+  <style>{`
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3a1f00; border-radius: 4px; }
+  `}</style>
+</div>
+```
+
+);
+}
